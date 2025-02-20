@@ -28,8 +28,6 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 Everything else excluding 'cmu_cpcs_utils.py' and content in 'images' folder License:
 --------------------------------------------------------------------------
-Jwells uh huh License
-
 Copyright (c) 2025 Jason H. Wells
 
 MOST RIGHTS RESERVED
