@@ -1,17 +1,19 @@
 # chorale-generator
 
-## Generate amazing 4 part chorale sheet music with a single click!
+### Generate amazing 4 part chorale sheet music with a single click!
+
+## Features
 - Music is rendered in a grand staff!
 - Music follows 17-19th century voice leading rules!
 - Add or remove notes by clicking!
 - Change the duration of the music (number of beats) with a key press!
 - Use arrow keys to scroll through long music!
 
-## Dependencies:
+## Dependencies
 - python 3.10+
 - cmu_graphics
  
-## Quick Start:
+## Quick Start
 1. Install Python 3.10 or newer
 2. Do **pip install cmu_graphics** in your terminal
 3. Run main.py
