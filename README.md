@@ -28,7 +28,6 @@
     - warning: this will generate a new chord progression and delete all notes on the staff
 
 ## Feature development progress
-
 - [x] Generate 4 part music
 - [x] Add and remove generated notes
 - [x] Export MIDI
@@ -42,14 +41,13 @@
 - [ ] Port to JS for accessible web frontend version
 
 ## External Content
-
 - Images from MuseScore 4 Leland music font
 - MidiFile.py by Mark Conway Wirt
 - cmu_csps_utils (for 2d list print debugging) by CMU CS Prep School
 
 #
 
-Copyright notice does not apply to aforementioned external content
+--Copyright notice does not apply to aforementioned external content--
 
 Copyright (c) 2025 Jason H. Wells
 
