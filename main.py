@@ -1,16 +1,15 @@
-from cmu_cpcs_utils import prettyPrint # 2d list printing DEBUG
-
-from cmu_graphics import * # graphics engine
+# graphics engine
+from cmu_graphics import * 
 
 # local dependencies
 from note_classes import *
 from staff_class import *
 from ui_classes import *
-from misc_data_classes import *
 from RelativeChords_data_class import RelativeChords
-from interval_classes import Intervals
 from MidiFile import * # midi export
+from cmu_cpcs_utils import prettyPrint # 2d list printing
 
+# built-in modules
 import copy
 from random import shuffle # randomize chord candidates and satb candidates
 from time import time # frame times for graphics DEBUG
@@ -18,7 +17,7 @@ from datetime import datetime # timestamp for midi export
 from PIL import Image # for cmu_graphics image support
 
 def test():
-    print(range(Note('C',0,4).absPitch, Note('A',0,5).absPitch+1))
+    pass
 
 def singleChordLegalityChecks(voicedChord: VoicedChord):
     # checking note doublings
@@ -75,7 +74,7 @@ def voicePairChecks(prevNote: Note, note: Note, voice: int, prevVoicedChord: Voi
         # leading tone in soprano or bass have to resolve stepwise upwards
         if prevNote == noOctaveLeadingTone:
             leadingTone, resolution = prevNote, note
-            if leadingTone + Intervals.m2 != resolution:
+            if leadingTone + I.m2 != resolution:
                 return False
 
     elif voice in [1,2]: # alto and tenor checks
@@ -135,7 +134,7 @@ def dualChordLegalityChecks(voicedChord: VoicedChord, prevVoicedChord: VoicedCho
     
     # BASS in 6/4 chords (except I6/4) have to be approached by step or unison (to support pedal and passing 6/4)
     # if it's a I6/4, ignore until the triChordLegalityChecks
-    # triChordLegalityChecks will confirm whether a pedal or passing 6/4 has ocurred or if a valid cad64 is made
+    # triChordLegalityChecks will confirm whether a pedal or passing 6/4 has occurred or if a valid cad64 is made
     if ((voicedChord.relativeChord.inversion == 2) and
         (voicedChord.chord.seventh is None) and 
         (not voicedChord.isI64())):
@@ -504,26 +503,10 @@ def updateBeatXPositions(app):
     app.beatXList = [app.firstBeatX+(app.beatSpacingX*beat) for beat in range(app.staff.beats)]
 
 def onAppStart(app):
-    # framerate debug
-    app.lastStepTime = time()
-
+    # final app attributes
+    app.stepsPerSecond = 24
     app.halfWidth = app.width // 2
-    app.stepsPerSecond = 999 # 24
-    app.stepCounter = 0
-    app.lastStepTime = time()
     
-    loadImages(app)
-
-    app.staff = Staff(8) # 8 beats
-    app.scrolls = 0
-    
-    # soprano voice selected, nothing hovering yet
-    app.hoveringRegionY = None # None, 'treble', 'bass', 'chordLabel'
-    app.hoveringBeat = None
-    resetAddNoteCandidatePositions(app)
-    
-    initButtons(app)
-
     # staff rendering constants
     app.beatSpacingX = 80
     app.trebleC4PosY = 324
@@ -547,10 +530,32 @@ def onAppStart(app):
     # modified by scrolling
     app.bracketX = 20
     app.firstBeatX = 140
+    app.scrolls = 0
 
+    # load ui elements
+    initButtons(app)
+    loadImages(app)
+
+    # init key sig and chord palette
     initKeySig(app, 'C', 0, 'major')
+    app.chordPalette = KeySig.generateChordPalette()
 
+    # init staff
+    app.staff = Staff(8) # 8 beats
+    
+    # init mouse hover tracking variables
+    app.hoveringRegionY = None # None, 'treble', 'bass', 'chordLabel'
+    app.hoveringBeat = None
+    
+    # init add note candidate positions
+    resetAddNoteCandidatePositions(app)
+
+    # init active window
     app.activeWindow = None # home screen
+
+    # framerate debug
+    app.stepCounter = 0
+    app.lastStepTime = time()
 
 # -1: right 1: left
 def scroll(app, pixels, direction):
@@ -783,7 +788,7 @@ def printFrameTimes(app):
     app.lastStepTime = time()
 
 def onStep(app):
-    printFrameTimes(app)
+    # printFrameTimes(app)
     pass
 
 def onHomeScreenMousePress(app, mouseX, mouseY):

@@ -1,5 +1,4 @@
-from misc_data_classes import *
-from interval_classes import *
+from data_classes import *
 
 import copy
 from functools import total_ordering # supplies missing greater than functions
@@ -8,6 +7,61 @@ from functools import total_ordering # supplies missing greater than functions
 #CLASSES
 ########
 
+class Interval: # DO NOT MUTATE Interval objects
+    MmSizes = {2,3,6,7} # major minor diminished augmented
+    PSizes = {1,4,5,8} # perfect diminished augmented
+
+    # no. of semitones for a Major x (size 2,3,6,7) or Perfect x (size 0,4,5,8)
+    defaultSteps = {1:0,2:2,3:4,4:5,5:7,6:9,7:11,8:12}
+    
+    # modifiers are how many extra semitones to change after the defaultSteps
+    MmTypeModifiers = {'d':-2,'m':-1,'M':0,'A':1}
+    PTypeModifiers = {'d':-1,'P':0,'A':1}
+
+    def __init__(self, interval: str):    
+        # -- basic attributes (2)
+        self.type = interval[0] # major minor diminished perfect augmented
+        self.size = int(interval[1]) # 1,2,3,4,5,6,7,8
+
+        # -- calculated attributes (2)
+        # self.steps - interval in semitones
+        if self.size in Interval.MmSizes:
+            self.steps =  Interval.defaultSteps[self.size] + Interval.MmTypeModifiers[self.type]
+        else: # in PSizes
+            self.steps = Interval.defaultSteps[self.size] + Interval.PTypeModifiers[self.type]
+        
+        # self.letterSteps - no. of letters to move up {1:0,2:1,3:2,4:3,5:4,6:5,7:6,8:7}
+        if self.size == 0:
+            self.letterSteps = 0
+        else:
+            self.letterSteps = self.size - 1
+    
+    def __str__(self): # 'm3'
+        return f'{self.type}{self.size}'
+
+    def __repr__(self): # "Interval('m3')"
+        return f"Interval('{self.type}{self.size}')"
+
+# common intervals cache
+class I:
+    P1 = Interval('P1') # 0 semitones
+    m2 = Interval('m2') # 1 semitones
+    M2 = Interval('M2') # 2 semitones
+    m3 = Interval('m3') # 3 semitones
+    M3 = Interval('M3') # 4 semitones
+    P4 = Interval('P4') # 5 semitones
+    A4 = Interval('A4') # 6 semitones
+    d5 = Interval('d5')
+    P5 = Interval('P5') # 7 semitones
+    A5 = Interval('A5') # 8 semitones
+    m6 = Interval('m6')
+    M6 = Interval('M6') # 9 semitones
+    d7 = Interval('d7')
+    A6 = Interval('A6') # 10 semitones
+    m7 = Interval('m7') 
+    M7 = Interval('M7') # 11 semitones
+    P8 = Interval('P8') # 12 semitones
+    
 class NoOctaveNote(): # Mutable because no calculated attributes
     letters = 'CDEFGAB'
     semisFromC = {'C':0,'D':2,'E':4,'F':5,'G':7,'A':9,'B':11}
@@ -166,30 +220,28 @@ class Ranges:
                  2: range(Note('C',0,3).absPitch, Note('A',0,4).absPitch+1), # T: C3-A4
                  3: range(Note('E',0,2).absPitch, Note('C',0,4).absPitch+1)} # B: E2-C4
 
-# data class
-class RelativeScales: 
-    # relativeScale is a list LUT of scale degree definitions based on interval from the tonic
-    # {mode : relativeScale}
+class KeySig: # DO NOT MUTATE KegSig objects
+    orderOfSharps = ['F','C','G','D','A','E','B']
+    orderOfFlats = ['B','E','A','D','G','C','F']
+    
+    # relativeScale is a tuple LUT of scale degree definitions based on interval from the tonic
+    # program only supports 7 note scales where each scale degree interval has to have the sequential interval number
+    # {modeName : (relativeScale)}
     relativeScaleDict = {
-        'major' : [Intervals.P1,Intervals.M2,Intervals.M3,Intervals.P4,Intervals.P5,Intervals.M6,Intervals.M7],
-        'minorHarmonic' : [Intervals.P1,Intervals.M2,Intervals.m3,Intervals.P4,Intervals.P5,Intervals.m6,Intervals.M7],
-        'minorMelodicAscending' : [Intervals.P1,Intervals.M2,Intervals.m3,Intervals.P4,Intervals.P5,Intervals.M6,Intervals.M7],
+        'major' : (I.M2,I.M3,I.P4,I.P5,I.M6,I.M7),
+        'minorHarmonic' : (I.M2,I.m3,I.P4,I.P5,I.m6,I.M7),
+        'minorMelodicAscending' : (I.M2,I.m3,I.P4,I.P5,I.M6,I.M7),
         
-        'dorian' : [Intervals.P1,Intervals.M2,Intervals.m3,Intervals.P4,Intervals.P5,Intervals.M6,Intervals.m7],
-        'phrygian' : [Intervals.P1,Intervals.m2,Intervals.m3,Intervals.P4,Intervals.P5,Intervals.m6,Intervals.m7],
-        'lydian' : [Intervals.P1,Intervals.M2,Intervals.M3,Intervals.A4,Intervals.P5,Intervals.M6,Intervals.M7],
-        'mixolydian' : [Intervals.P1,Intervals.M2,Intervals.M3,Intervals.P4,Intervals.P5,Intervals.M6,Intervals.m7],
-        'aeolian' : [Intervals.P1,Intervals.M2,Intervals.m3,Intervals.P4,Intervals.P5,Intervals.m6,Intervals.m7],
-        'locrian' : [None,Intervals.P1,Intervals.m2,Intervals.M3,Intervals.P4,Intervals.d5,Intervals.m6,Intervals.m7],
-
-        'majorPentatonic' : [Intervals.P1,Intervals.M2,Intervals.M3,Intervals.P5,Intervals.M6],
-        'minorPentatonic' : [Intervals.P1,Intervals.m3,Intervals.P4,Intervals.P5,Intervals.m7],
-
-        'wholeTone' : [Intervals.P1,Intervals.M2,Intervals.M3,Intervals.A4,Intervals.A5,Intervals.A6],
+        'dorian' : (I.M2,I.m3,I.P4,I.P5,I.M6,I.m7),
+        'phrygian' : (I.m2,I.m3,I.P4,I.P5,I.m6,I.m7),
+        'lydian' : (I.M2,I.M3,I.A4,I.P5,I.M6,I.M7),
+        'mixolydian' : (I.M2,I.M3,I.P4,I.P5,I.M6,I.m7),
+        'aeolian' : (I.M2,I.m3,I.P4,I.P5,I.m6,I.m7),
+        'locrian' : (I.m2,I.M3,I.P4,I.d5,I.m6,I.m7),
     }
-
+    
     # extra characters appended to key sig label
-    AppendToKeySigLabelDict = {
+    AppendToKeySigLabelDict = { 
         'major' : '',
         'minorHarmonic' : 'm',
         'minorMelodicAscending' : 'm-asc',
@@ -207,78 +259,73 @@ class RelativeScales:
         'wholeTone' : '-WT',
     }
 
-class KeySig: # DO NOT MUTATE KegSig objects
-    orderOfSharps = ['F','C','G','D','A','E','B']
-    orderOfFlats = ['B','E','A','D','G','C','F']
-    orderOfSharpsSizes = {None:0,'F':1,'C':2,'G':3,'D':4,'A':5,'E':6,'B':7}
-    orderOfFlatsSizes = {None:0,'B':1,'E':2,'A':3,'D':4,'G':5,'C':6,'F':7}
-
-    def __init__(self, tonic: NoOctaveNote, mode: str):
+    def __init__(self, tonic: NoOctaveNote, modeName: str):
         # -- basic attributes (2)
         self.tonic = tonic
-        self.mode = mode # any mode (dict key) in Scales.scalesDict
+        self.modeName = modeName
 
-        # -- calculated attributes (2)
-        # (1) self.scale - list of NoOctaveNotes in scale degree order [NoOctaveNote(C,0),NoOctaveNote(D,0)...]
-        self.scale: list[NoOctaveNote] = []
-        # get the relativeScale for the chosen mode
-        relativeScale: list[Interval] = RelativeScales.relativeScaleDict[mode]
+        # -- calculated attributes (3)
+        # (1) self.relativeScale - tuple of intervals from tonic
+        self.relativeScale: tuple = KeySig.relativeScaleDict[modeName]
+        
+        # (2) self.scale - list of NoOctaveNotes in scale degree order [NoOctaveNote(C,0),NoOctaveNote(D,0)...]
+        self.scale = [tonic]
+        for interval in self.relativeScale:
+            nextScaleDegree = self.tonic + interval
+            self.scale.append(nextScaleDegree)
 
-        scaleDegree = -1
-        for interval in relativeScale:
-            scaleDegree += 1
-            noOctaveNote = self.tonic + interval # tonic + interval to get x scale degree note
-            # add noOctaveNote to self.scale
-            self.scale.append(noOctaveNote)
-
-        # (2) self.fifths - number of sharps/flats to be rendered in the key sig (negative is flat)
+        # (3) self.fifths - number of sharps/flats to be rendered in the key sig (negative is flat)
         # accidental type that appears most in scale will be the chosen one
         # only accidentals up to the first gap in circle of fifths will be added
         # eg. FCGDE --> FCGD (because A is missing)
         
-        # find which accidental type has the most occurances
+        # 1) get lists of sharps and flats in the scale 
         flats: list[str] = []
         sharps: list[str] = []
-        for note in self.scale:
-            if 0 < note.accidental:
-                print('a')
-                sharps.extend([note.letter for _ in range(note.accidental)])
-            elif note.accidental < 0:
-                flats.extend([note.letter for _ in range(abs(note.accidental))])
-                print('b')
-        if len(flats) < len(sharps):
-            sign = 1
-            sizes = KeySig.orderOfSharpsSizes
-        else: 
-            sign = -1
-            sizes = KeySig.orderOfFlatsSizes
-        print(flats)
-        print(sharps)
-        print(sign, sizes)
+        for noOctaveNote in self.scale:
+            if 0 < noOctaveNote.accidental:
+                # list comprehension to add letter multiple times if double accidental
+                sharps.extend([noOctaveNote.letter for _ in range(noOctaveNote.accidental)])
+            elif noOctaveNote.accidental < 0:
+                flats.extend([noOctaveNote.letter for _ in range(abs(noOctaveNote.accidental))])
 
-        # get the note in the scale with the highest accidental value 
-        largestLetter = 0
-        largestAccidental = 0
-        for currentNote in self.scale:
-            if currentNote.accidental * sign < 0: # skip note if it has the accidental that is less common
-                continue
-            if (largestAccidental < abs(currentNote.accidental) or 
-                (largestAccidental == abs(currentNote.accidental)) and (largestLetter < sizes[currentNote.letter])):
-                largestLetter = sizes[currentNote.letter]
-                largestAccidental = abs(currentNote.accidental)
-                largestNote = currentNote
-        print(largestLetter, largestAccidental, largestNote)
-        
-        # calculate number of fifths
-        if largestAccidental == 0: 
-            self.fifths = 0
+        # 2) move sharps and flats out of those lists and into an ordered list, stopping once a gap is found
+        orderedFlats: list[str] = []
+        doubleBreak = False
+        while 0 < len(flats):
+            for fifth in KeySig.orderOfFlats: # ['B','E','A','D','G','C','F']
+                if fifth in flats:
+                    flats.remove(fifth)
+                    orderedFlats.append(fifth)
+                else: 
+                    doubleBreak = True
+                    break
+            if doubleBreak: break
+
+        orderedSharps: list[str] = []
+        doubleBreak = False
+        while 0 < len(sharps):
+            for fifth in KeySig.orderOfSharps: # [F,C,G,D,A,E,B]
+                if fifth in sharps:
+                    sharps.remove(fifth)
+                    orderedSharps.append(fifth)
+                else:
+                    doubleBreak = True
+                    break
+            if doubleBreak: break
+
+        # 3) choose the accidental type that is more common
+        if len(orderedSharps) < len(orderedFlats):
+            self.fifths = -1 * len(orderedFlats)
         else:
-            self.fifths = sign * (7 * (largestAccidental-1) + largestLetter)
-        print(self.scale, self.fifths)
+            self.fifths = len(orderedSharps)
+
+        # (4) self.diatonicChords
+
 
     def __str__(self):
         letter = self.tonic.letter
-        appendix = RelativeScales.AppendToKeySigLabelDict[self.mode]
+        appendix = KeySig.appendToKeySigLabelDict[self.mode]
         return f'{letter}{self.tonic.acciString()}{appendix}'
     
     def __repr__(self):
@@ -291,40 +338,27 @@ class KeySig: # DO NOT MUTATE KegSig objects
     # return a list of Note objects
     def getAllDiatonicNotesWithinRange(self, noteRange: range):
         # get lowest diatonic note that is in range
-        scale = copy.copy(self.scale)
         result = []
         guessNote = None
         guessOctave = 0
         while (guessNote is None) or (guessNote <= max(noteRange)):
             for scaleDegree in range(7): # 0-6
                 guessNote = Note(self.scale[scaleDegree].letter, self.scale[scaleDegree].accidental, guessOctave) 
-                if min(noteRange) <= guessNote <= max(noteRange):
+                if guessNote in noteRange:
                     result.append(guessNote)
             guessOctave += 1
         return result
 
 class Chord: # DO NOT MUTATE Chord objects (except in voicedChord updateInversion())
-    def __init__(self, root: NoOctaveNote, style: str, inversion: int):
-        # -- basic attributes (3)
-        self.root = root # NoOctaveNote object (along with third, fifth, seventh, bass)
-        self.style = style # 'Mm7','m7','m7b5' etc.
+    # self.noteStack is IN ORDER [root, third, fifth...]
+    def __init__(self, noteStack: list[NoOctaveNote], inversion: int):
+        # -- basic attributes (2)
+        self.noteStack = noteStack
         self.inversion = inversion # 0,1,2,3
 
-        # -- calculated attributes (4)
-        # self.third, self.fifth
-        # lookup the interval in the dictionary and add it to the note
-        self.third = self.root + Intervals.intervalLUT[self.style][3] 
-        self.fifth = self.root + Intervals.intervalLUT[self.style][5]
-        
-        # self.seventh
-        if self.style in ChordStyles.sevenths:
-            self.seventh = self.root + Intervals.intervalLUT[self.style][7]
-        else:
-            self.seventh = None
-        
-        # self.bass
-        components = [self.root, self.third, self.fifth, self.seventh]
-        self.bass = components[self.inversion]
+        # -- calculated attributes (1)
+        # (1) self.bass
+        self.bass = self.noteStack[self.inversion]
 
     def __str__(self): # Cdim7-2
         return f'{self.root}{self.style}-{self.inversion}'
@@ -352,27 +386,77 @@ class Chord: # DO NOT MUTATE Chord objects (except in voicedChord updateInversio
         return RelativeChord(foundScaleDegree, self.style, self.inversion)
 
 class RelativeChord: # ALWAYS run update() when editing basic attributes
-    def __init__(self, scaleDegree: int, style: str, inversion: int, accidental: int=0):
+    # index each consecutive interval in a chord stack until the style of the chord is discovered
+    ChordStyleTree = {
+                      'P5': {'leaf':'5'},
+                      'M3': {'leaf':'M', # major triad (implied P5)
+                             'A5': {'leaf':'M(A5)',
+                                    'M7':{'leaf':'M7(#5)'},
+                                    'm7':{'leaf':'M7(#5,b7)'},
+                                    'd7':{'leaf':'M7(#5,bb7)'}},
+                             'P5': {'leaf':'M', # major triad
+                                    'M7':{'leaf':'M7'}, # major 7
+                                    'm7':{'leaf':'M7(b7)'}, # dominant 7
+                                    'd7':{'leaf':'M7(bb7)'}},
+                             'd5': {'leaf':'M(b5)',
+                                    'M7':{'leaf':'M7(b5)'},
+                                    'm7':{'leaf':'M7(b5,b7)'},
+                                    'd7':{'leaf':'M7(b5,bb7)'}}},
+                      'm3': {'leaf':'m', # minor (implied P5)
+                             'A5': {'leaf':'M(A5)',
+                                    'M7':{'leaf':'m7(#5,#7)'},
+                                    'm7':{'leaf':'m7(#5)'},
+                                    'd7':{'leaf':'m7(#5,b7)'}},
+                             'P5': {'leaf':'m', # minor
+                                    'M7':{'leaf':'m7(#7)'}, 
+                                    'm7':{'leaf':'m7'}, # minor 7
+                                    'd7':{'leaf':'m7(b7)'}},                        
+                             'd5': {'leaf':'mb5', # diminished
+                                    'M7':{'leaf':'m7(b5,#7)'},
+                                    'm7':{'leaf':'m7(b5)'}, # half diminished 7
+                                    'd7':{'leaf':'m7(b5,b7)'}}}, # fully diminished 7
+    }
+
+    # LUTs for converting relativeChord to numeral for printing the chord analysis
+    numeralsLUT = {1:'I',2:'II',3:'III',4:'IV',5:'V',6:'VI',7:'VII'}
+    triadInversionsLUT = {0:'',1:'6',2:'64'}
+    seventhInversionsLUT = {0:'7',1:'65',2:'43',3:'2'}                                            
+    
+    # self.accidental is for non-diatonic chords like bII
+    # self.chordStack lists third, fifth, etc. as intervals from root
+    # eg. [I.M3, I.P5, I.m7] for dominant 7
+    def __init__(self, scaleDegree: int, chordStack: list[Interval], inversion: int, accidental: int=0):
         # -- basic attributes (4)
         self.scaleDegree = scaleDegree
-        self.style = style
+        self.chordStack = chordStack
         self.inversion = inversion
         self.accidental = accidental
 
-        # -- calculated attributes (2)
+        # -- calculated attributes (3)
+        # self.style
         # self.repr
         # self.numeral
         self.update()
 
     def update(self):
-        self.updateRepr()
+        self.updateStyle()
         self.updateNumeral()
+        self.updateRepr()
 
-    def updateRepr(self):
-        if self.accidental == 0:
-            self.repr = f'RelativeChord({self.scaleDegree},{self.style},{self.inversion})'
-        else:
-            self.repr = f'RelativeChord({self.scaleDegree},{self.style},{self.inversion},{self.accidental})'
+    def updateStyle(self):
+        self.style = None
+        strChordStack = [str(interval) for interval in self.chordStack[:4]] # strings version of chordStack
+        while strChordStack != []: # try to find a style for the highest chord extension
+            try:
+                chordStyleTree = copy.deepcopy(RelativeChord.ChordStyleTree) # iterative indexing will mutate this
+                for strInterval in strChordStack:
+                    chordStyleTree = chordStyleTree[strInterval]
+                self.style: str = chordStyleTree['leaf']
+                break # found
+            except:
+                strChordStack.pop() # try again but with a smaller chord stack
+        
+        print(self.style)
 
     # eg. RelativeChord(5,'Mm7',1) --> ('V','65')
     # eg. RelativeChord(2,'M',1,-1) --> ('bII','6')
@@ -384,7 +468,7 @@ class RelativeChord: # ALWAYS run update() when editing basic attributes
             acciString = '#' * self.accidental
         else: acciString = ''
         # numeral
-        numeral = Numerals.numeralsLUT[self.scaleDegree]
+        numeral = RelativeChord.numeralsLUT[self.scaleDegree]
         if self.style in ChordStyles.minorChords: numeral = numeral.lower()
         # dim sign °
         if self.style in ['dim', 'dim7']:
@@ -393,9 +477,15 @@ class RelativeChord: # ALWAYS run update() when editing basic attributes
             dim = 'ø'
         else: dim = ''
         # inversion
-        if '7' in self.style: inversion = Numerals.seventhInversionsLUT[self.inversion]
-        else: inversion: str = Numerals.triadInversionsLUT[self.inversion]
+        if '7' in self.style: inversion = RelativeChord.seventhInversionsLUT[self.inversion]
+        else: inversion: str = RelativeChord.triadInversionsLUT[self.inversion]
         self.numeral: tuple = f'{acciString}{numeral}{dim}', inversion
+    
+    def updateRepr(self):
+        if self.accidental == 0:
+            self.repr = f'RelativeChord({self.scaleDegree},{self.style},{self.inversion})'
+        else:
+            self.repr = f'RelativeChord({self.scaleDegree},{self.style},{self.inversion},{self.accidental})'
 
     # take in a KeySig and RelativeChord object, return a Chord object
     def relativeChordToChord(self, keySig: KeySig):
@@ -478,6 +568,10 @@ class VoicedChord:
 # -------------
 def test():
     pass
+    # KeySig test
+    # a = KeySig(NoOctaveNote('G',0), 'lydian')
+    # print(a.tonic, a.relativeScale, a.scale, a.fifths)
+    # print('z', KeySig.getAllDiatonicNotesWithinRange(a, Ranges.rangeDict[0]))
 
 if __name__ == '__main__':
     test()
